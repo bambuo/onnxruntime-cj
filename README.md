@@ -71,13 +71,13 @@ ORT_LIB_PATH=... cjpm run --name onnxruntime_demo     # 推理演示程序
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
   --ocr /path/to/PP-OCRv6_medium_det.onnx
 
-# 仅检测：指定 PPM P6（二进制 RGB，maxval=255）图像，验证缩放与补白
+# 仅检测：指定图像（PNG/JPEG/WebP 等，macOS 由 ImageIO 直接解码；亦支持 PPM P6）
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
-  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.ppm
+  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.png
 
 # 检测 + 识别（输出逐行文本）
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
-  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.ppm \
+  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.png \
   --rec /path/to/ppocrv6_medium_rec.onnx --dict /path/to/ppocrv6_dict.txt
 ```
 
@@ -85,7 +85,9 @@ ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
 → 检测 ORT 推理输出概率图 → 阈值化与 8 邻域连通域提取文本框（含倾角估计）；
 识别阶段对每个框外扩裁剪、按倾角旋转校正、双线性缩放到高 48 的 BGR 张量 → 识别 ORT
 推理 → CTC 贪心解码（blank/重复合并，字典 18708 字符 + blank + 空格共 18710 类）。
-注意：demo 图像输入目前支持 PPM P6；PNG 可先用图像工具转为 PPM 再传入。
+图像输入：macOS 上示例通过 ImageIO/CoreGraphics 直接解码 PNG/JPEG/WebP（demo 模块
+链接 `-framework ImageIO -framework CoreGraphics -framework CoreFoundation`），
+PPM P6 由内置解析器处理（跨平台）；非 macOS 平台回退为仅支持 PPM。
 此示例只放在不发布的 `demo` 模块中，不随库发布到中央仓。
 
 ## 版本策略

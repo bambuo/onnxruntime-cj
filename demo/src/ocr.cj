@@ -484,7 +484,7 @@ func runOcrDemo(modelPath: String, imagePath: ?String, recModelPath: ?String, di
         println("可用提供程序: " + providerLine)
         let img = if (let Some(p) <- imagePath) {
             println("输入图像: " + p)
-            readPpm(p)
+            loadImage(p)
         } else {
             println("输入图像: 合成文档图像 640x480（未指定 PPM 图像路径）")
             buildSyntheticDocument()

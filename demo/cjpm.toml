@@ -9,7 +9,7 @@
   output-type = "executable"
   compile-option = ""
   override-compile-option = ""
-  link-option = ""
+  link-option = "-framework ImageIO -framework CoreGraphics -framework CoreFoundation"
   package-configuration = {}
 
 [dependencies]

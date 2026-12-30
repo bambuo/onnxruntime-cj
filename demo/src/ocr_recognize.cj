@@ -3,7 +3,7 @@ package onnxruntime_demo
 import onnxruntime.*
 import std.collection.{ArrayList, HashMap}
 import std.fs.File
-import std.math.{atan2, cos, exp, sin}
+import std.math.{cos, exp, sin}
 
 // 文本识别（PP-OCRv6 medium rec）：字典加载、检测框裁剪 + 缩放归一化、rec 推理与 CTC 解码。
 
