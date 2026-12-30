@@ -1,5 +1,6 @@
 target/
 .mimosa/
+.openidea/
 cangjie-repo.toml
 *.cjp
 .DS_Store
