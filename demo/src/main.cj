@@ -7,22 +7,47 @@ import std.fs.exists
 
 // 运行示例：从 ORT_LIB_PATH 环境变量或默认搜索路径加载 ONNX Runtime，
 // 对 add_f32.onnx 做一次推理并打印结果。
-//   cjpm run --threadpool  使用全局共享线程池初始化环境。
-//   cjpm run -- --coreml   通过 CoreML EP 执行（macOS 上使用 Apple GPU/ANE）。
-//   cjpm run -- --webgpu   通过 WebGPU EP 执行。
+//   cjpm run --threadpool        使用全局共享线程池初始化环境。
+//   cjpm run -- --coreml         通过 CoreML EP 执行（macOS 上使用 Apple GPU/ANE）。
+//   cjpm run -- --webgpu         通过 WebGPU EP 执行。
+//   cjpm run -- --ocr <model.onnx> [image.ppm]
+//                                运行 PP-OCRv6 文本检测示例（见 ocr.cj）。
 main(args: Array<String>): Int64 {
     setSharedLibraryPathFromEnv()
 
     var usePool = false
     var epName = ""
-    for (a in args) {
+    var ocrRequested = false
+    var ocrModel: ?String = None
+    var ocrImage: ?String = None
+    var i = 0
+    while (i < args.size) {
+        let a = args[i]
         if (a == "--threadpool") {
             usePool = true
         } else if (a == "--coreml") {
             epName = "CoreML"
         } else if (a == "--webgpu") {
             epName = "WebGPU"
+        } else if (a == "--ocr") {
+            ocrRequested = true
+            if (i + 1 < args.size && !args[i + 1].startsWith("--")) {
+                ocrModel = Some(args[i + 1])
+                i++
+            }
+            if (i + 1 < args.size && !args[i + 1].startsWith("--")) {
+                ocrImage = Some(args[i + 1])
+                i++
+            }
         }
+        i++
+    }
+    if (ocrRequested) {
+        if (let Some(modelPath) <- ocrModel) {
+            return runOcrDemo(modelPath, ocrImage, usePool, epName)
+        }
+        println("用法: --ocr <model.onnx> [image.ppm]")
+        return 2
     }
     if (usePool) {
         let cfg = GlobalThreadPoolConfig()

@@ -2,7 +2,7 @@
   cjc-version = "1.2.1"
   name = "onnxruntime_demo"
   organization = ""
-  description = "onnxruntime 推理演示程序：对 add_f32.onnx 执行推理、验证 shutdown 生命周期，支持全局线程池与 CoreML/WebGPU 执行提供程序（不发布）"
+  description = "onnxruntime 演示程序：add_f32 推理与 shutdown 验证、全局线程池与 CoreML/WebGPU 提供程序，以及 PP-OCRv6 文本检测示例（不发布）"
   version = "0.1.0"
   target-dir = ""
   script-dir = ""

@@ -60,6 +60,25 @@ cjpm test                                             # 73 个单元测试
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo     # 推理演示程序
 ```
 
+### OCR 文本检测示例（仅本地验证 ORT 功能，不发布）
+
+`demo` 附带 `--ocr` 模式，用 PP-OCRv6 检测模型（`PP-OCRv6_medium_det.onnx`）
+验证仓颉绑定对真实模型的端到端推理（模型文件不入库，需自备）：
+
+```sh
+# 使用内置合成文档图像（640x480）
+ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
+  --ocr /path/to/PP-OCRv6_medium_det.onnx
+
+# 也可指定 PPM P6（二进制 RGB，maxval=255）图像，验证缩放与补白
+ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
+  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.ppm
+```
+
+示例流程：等比缩放（长边上限 960）+ 白底补白到 32 倍数 + ImageNet 归一化（BGR 平面）
+→ ORT 推理输出概率图 → 阈值化与 8 邻域连通域提取文本框，输出框坐标、置信度与概率统计。
+此示例只放在不发布的 `demo` 模块中，不随库发布到中央仓。
+
 ## 版本策略
 
 中央仓/cjpm 对 `version` 的校验只接受 `X.Y.Z` 三段数字（pre-release `-rc` 与
@@ -67,7 +86,7 @@ build metadata `+build` 均被拒绝，实测）。采用 CalVer 点分 + tag �
 
 - `version = "0.YYYYMMDD.N"` —— 日期进次版本号，N 为当天发布序号（如 `0.20261230.1`）；
 - `tag = ["<git 短哈希>", "YYYYMMDD"]` —— 提交哈希与日期进 meta-data 的 tag 字段，
-  产物与源码 commit 一一对应（当前工程未初始化 git，正式发布前以实际短哈希更新 `tag`）；
+  产物与源码 commit 一一对应（当前 `tag` 指向发布源码 commit `a1cb531`）；
 - 同模块名 + 版本只能发布一次，重发必须递增 N。
 
 ## 发布到仓颉中心仓
