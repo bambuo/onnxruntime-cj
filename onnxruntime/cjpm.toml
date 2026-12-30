@@ -1,0 +1,18 @@
+[package]
+  cjc-version = "1.2.1"
+  name = "onnxruntime"
+  organization = ""
+  description = "ONNX Runtime C API 的仓颉绑定库：运行时加载共享库并通过 OrtApi 函数指针表调用原生推理接口，提供类型安全张量、会话推理、Resource 句柄与异常模型"
+  version = "0.20261230.1"
+  target-dir = ""
+  script-dir = ""
+  output-type = "static"
+  compile-option = ""
+  override-compile-option = ""
+  link-option = ""
+  package-configuration = {}
+  license = ["MIT"]
+  tag = ["20261230"]
+  repository = "https://github.com/bambuo/onnxruntime-cj"
+
+[dependencies]

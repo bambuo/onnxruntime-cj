@@ -1,0 +1,5 @@
+target/
+.mimosa/
+cangjie-repo.toml
+*.cjp
+.DS_Store

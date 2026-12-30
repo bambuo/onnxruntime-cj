@@ -1,0 +1,11 @@
+[workspace]
+  members = ["onnxruntime", "demo"]
+  build-members = ["onnxruntime", "demo"]
+  test-members = ["onnxruntime", "demo"]
+  compile-option = ""
+  override-compile-option = ""
+  link-option = ""
+  target-dir = ""
+  script-dir = ""
+
+[dependencies]
