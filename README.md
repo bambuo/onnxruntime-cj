@@ -60,23 +60,32 @@ cjpm test                                             # 73 个单元测试
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo     # 推理演示程序
 ```
 
-### OCR 文本检测示例（仅本地验证 ORT 功能，不发布）
+### OCR 文本检测/识别示例（仅本地验证 ORT 功能，不发布）
 
-`demo` 附带 `--ocr` 模式，用 PP-OCRv6 检测模型（`PP-OCRv6_medium_det.onnx`）
-验证仓颉绑定对真实模型的端到端推理（模型文件不入库，需自备）：
+`demo` 附带 `--ocr` 模式，用 PP-OCRv6 检测模型（`PP-OCRv6_medium_det.onnx`）与
+可选的识别模型（`ppocrv6_medium_rec.onnx` + `ppocrv6_dict.txt`）验证仓颉绑定对真实模型
+的端到端推理（模型文件不入库，需自备）：
 
 ```sh
-# 使用内置合成文档图像（640x480）
+# 仅检测：使用内置合成文档图像（640x480）
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
   --ocr /path/to/PP-OCRv6_medium_det.onnx
 
-# 也可指定 PPM P6（二进制 RGB，maxval=255）图像，验证缩放与补白
+# 仅检测：指定 PPM P6（二进制 RGB，maxval=255）图像，验证缩放与补白
 ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
   --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.ppm
+
+# 检测 + 识别（输出逐行文本）
+ORT_LIB_PATH=... cjpm run --name onnxruntime_demo -- \
+  --ocr /path/to/PP-OCRv6_medium_det.onnx /path/to/image.ppm \
+  --rec /path/to/ppocrv6_medium_rec.onnx --dict /path/to/ppocrv6_dict.txt
 ```
 
 示例流程：等比缩放（长边上限 960）+ 白底补白到 32 倍数 + ImageNet 归一化（BGR 平面）
-→ ORT 推理输出概率图 → 阈值化与 8 邻域连通域提取文本框，输出框坐标、置信度与概率统计。
+→ 检测 ORT 推理输出概率图 → 阈值化与 8 邻域连通域提取文本框（含倾角估计）；
+识别阶段对每个框外扩裁剪、按倾角旋转校正、双线性缩放到高 48 的 BGR 张量 → 识别 ORT
+推理 → CTC 贪心解码（blank/重复合并，字典 18708 字符 + blank + 空格共 18710 类）。
+注意：demo 图像输入目前支持 PPM P6；PNG 可先用图像工具转为 PPM 再传入。
 此示例只放在不发布的 `demo` 模块中，不随库发布到中央仓。
 
 ## 版本策略

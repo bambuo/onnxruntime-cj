@@ -20,6 +20,8 @@ main(args: Array<String>): Int64 {
     var ocrRequested = false
     var ocrModel: ?String = None
     var ocrImage: ?String = None
+    var recModel: ?String = None
+    var dictPath: ?String = None
     var i = 0
     while (i < args.size) {
         let a = args[i]
@@ -39,14 +41,24 @@ main(args: Array<String>): Int64 {
                 ocrImage = Some(args[i + 1])
                 i++
             }
+        } else if (a == "--rec") {
+            if (i + 1 < args.size) {
+                recModel = Some(args[i + 1])
+                i++
+            }
+        } else if (a == "--dict") {
+            if (i + 1 < args.size) {
+                dictPath = Some(args[i + 1])
+                i++
+            }
         }
         i++
     }
     if (ocrRequested) {
         if (let Some(modelPath) <- ocrModel) {
-            return runOcrDemo(modelPath, ocrImage, usePool, epName)
+            return runOcrDemo(modelPath, ocrImage, recModel, dictPath, usePool, epName)
         }
-        println("用法: --ocr <model.onnx> [image.ppm]")
+        println("用法: --ocr <det.onnx> [image.ppm] [--rec <rec.onnx> --dict <dict.txt>]")
         return 2
     }
     if (usePool) {

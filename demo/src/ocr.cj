@@ -4,6 +4,7 @@ import onnxruntime.*
 import std.collection.{ArrayList, HashMap}
 import std.fs.File
 import std.convert.Parsable
+import std.math.atan2
 
 // OCR 文本检测示例：用 PP-OCRv6_medium_det.onnx 验证 onnxruntime 仓颉绑定的端到端推理能力。
 // 流程：读取/生成图像 → 缩放 + 白底 padding + ImageNet 归一化（BGR 平面）→ ORT 推理概率图
@@ -69,13 +70,15 @@ class DetBox {
     let width: Int64
     let height: Int64
     let score: Float64
+    let angle: Float64 // 文本行倾角（弧度，图像坐标系 y 向下）
 
-    init(left: Int64, top: Int64, width: Int64, height: Int64, score: Float64) {
+    init(left: Int64, top: Int64, width: Int64, height: Int64, score: Float64, angle: Float64) {
         this.left = left
         this.top = top
         this.width = width
         this.height = height
         this.score = score
+        this.angle = angle
     }
 }
 
@@ -265,6 +268,27 @@ func clampCoord(v: Float64, limit: Int64): Int64 {
     return rounded
 }
 
+// estimateLineAngle 由连通域像素二阶矩估计文本行倾角（弧度）；倾角超过 15 度视为非横排，
+// 返回 0 不做旋转校正。
+func estimateLineAngle(area: Int64, sumX: Float64, sumY: Float64, sumXX: Float64, sumYY: Float64, sumXY: Float64,
+    scaleX: Float64, scaleY: Float64): Float64 {
+    let n = Float64(area)
+    let meanX = sumX / n
+    let meanY = sumY / n
+    let covXX = sumXX / n - meanX * meanX
+    let covYY = sumYY / n - meanY * meanY
+    let covXY = sumXY / n - meanX * meanY
+    let angle = 0.5 * atan2(2.0 * covXY * scaleX * scaleY, covXX * scaleX * scaleX - covYY * scaleY * scaleY)
+    var absAngle = angle
+    if (absAngle < 0.0) {
+        absAngle = -absAngle
+    }
+    if (absAngle > 0.26) {
+        return 0.0
+    }
+    return angle
+}
+
 // extractBoxes 从 DB 概率图提取文本框：阈值化 + 8 邻域连通域 + 面积/边长/置信度过滤，
 // 结果坐标映射回原图。
 func extractBoxes(prob: Array<Float32>, mapW: Int64, mapH: Int64, srcW: Int64, srcH: Int64, det: DetInput): Array<DetBox> {
@@ -293,6 +317,11 @@ func extractBoxes(prob: Array<Float32>, mapW: Int64, mapH: Int64, srcW: Int64, s
             var maxX = x0
             var minY = y0
             var maxY = y0
+            var sumX: Float64 = 0.0
+            var sumY: Float64 = 0.0
+            var sumXX: Float64 = 0.0
+            var sumYY: Float64 = 0.0
+            var sumXY: Float64 = 0.0
             while (top > 0) {
                 top--
                 let cur = stack[top]
@@ -300,6 +329,13 @@ func extractBoxes(prob: Array<Float32>, mapW: Int64, mapH: Int64, srcW: Int64, s
                 let cy = cur / mapW
                 area++
                 scoreSum += Float64(prob[cur])
+                let cxf = Float64(cx)
+                let cyf = Float64(cy)
+                sumX += cxf
+                sumY += cyf
+                sumXX += cxf * cxf
+                sumYY += cyf * cyf
+                sumXY += cxf * cyf
                 if (cx < minX) {
                     minX = cx
                 }
@@ -344,7 +380,8 @@ func extractBoxes(prob: Array<Float32>, mapW: Int64, mapH: Int64, srcW: Int64, s
             let w = right - left
             let h = bottomCoord - topCoord
             if (w >= 1 && h >= 1) {
-                boxes.add(DetBox(left, topCoord, w, h, avg))
+                let angle = estimateLineAngle(area, sumX, sumY, sumXX, sumYY, sumXY, scaleX, scaleY)
+                boxes.add(DetBox(left, topCoord, w, h, avg, angle))
             }
         }
     }
@@ -426,7 +463,8 @@ func detectWithSession(sess: Session, img: RgbImage): Array<DetBox> {
 
 // runOcrDemo 运行 OCR 文本检测示例（验证 onnxruntime 仓颉绑定端到端推理）。
 // 失败时抛出 Exception。
-func runOcrDemo(modelPath: String, imagePath: ?String, usePool: Bool, epName: String): Int64 {
+func runOcrDemo(modelPath: String, imagePath: ?String, recModelPath: ?String, dictPath: ?String, usePool: Bool,
+    epName: String): Int64 {
     if (usePool) {
         let cfg = GlobalThreadPoolConfig()
         cfg.intraOpNumThreads = 2
@@ -452,6 +490,7 @@ func runOcrDemo(modelPath: String, imagePath: ?String, usePool: Bool, epName: St
             buildSyntheticDocument()
         }
         let opts = newSessionOptions()
+        var boxes: Array<DetBox> = []
         try {
             if (usePool) {
                 opts.disablePerSessionThreads()
@@ -463,7 +502,7 @@ func runOcrDemo(modelPath: String, imagePath: ?String, usePool: Bool, epName: St
             }
             let sess = newSession(modelPath, Some(opts))
             try {
-                let boxes = detectWithSession(sess, img)
+                boxes = detectWithSession(sess, img)
                 if (boxes.size == 0) {
                     println("未检测到文本区域（模型推理已完成，可检查输入图像或阈值参数）")
                 }
@@ -473,6 +512,9 @@ func runOcrDemo(modelPath: String, imagePath: ?String, usePool: Bool, epName: St
         } finally {
             opts.close()
         }
+        if (boxes.size > 0) {
+            runRecognitionIfConfigured(boxes, img, recModelPath, dictPath)
+        }
     } catch (e: Exception) {
         println("错误: " + e.message)
         code = 1
@@ -480,4 +522,24 @@ func runOcrDemo(modelPath: String, imagePath: ?String, usePool: Bool, epName: St
     shutdown()
     println("已关闭 ONNX Runtime 环境")
     return code
+}
+
+// runRecognitionIfConfigured 在提供 --rec 与 --dict 时对检测框执行识别并输出文本。
+// 失败时抛出 Exception。
+func runRecognitionIfConfigured(boxes: Array<DetBox>, img: RgbImage, recModelPath: ?String, dictPath: ?String): Unit {
+    match (recModelPath) {
+        case Some(recPath) => match (dictPath) {
+            case Some(dictFile) =>
+                let lines = recognizeBoxes(recPath, dictFile, img, boxes)
+                println("识别文本:")
+                for (line in lines) {
+                    println(line.text)
+                }
+            case None => throw Exception("使用 --rec 时需同时提供 --dict 字典文件")
+        }
+        case None => match (dictPath) {
+            case Some(_) => throw Exception("使用 --dict 时需同时提供 --rec 识别模型")
+            case None => ()
+        }
+    }
 }
