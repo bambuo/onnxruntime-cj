@@ -12,7 +12,7 @@
   link-option = ""
   package-configuration = {}
   license = ["MIT"]
-  tag = ["20261230"]
+  tag = ["a1cb531", "20261230"]
   repository = "https://github.com/bambuo/onnxruntime-cj"
 
 [dependencies]
