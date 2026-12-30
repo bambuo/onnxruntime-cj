@@ -13,6 +13,7 @@
 ## 文档
 
 - 库使用说明、API 概览与设计说明：[onnxruntime/README.md](onnxruntime/README.md)
+- 演示程序用法与 OCR 示例说明：[demo/README.md](demo/README.md)
 
 ## 工程结构
 
@@ -20,7 +21,7 @@
 onnxruntime-cj/
 ├── cjpm.toml          [workspace] 成员：onnxruntime、demo
 ├── onnxruntime/       库模块（cjpm.toml / README.md / LICENSE / src / testdata）
-└── demo/              演示模块（cjpm.toml / src）
+└── demo/              演示模块（cjpm.toml / README.md / src）
 ```
 
 ## 用法
